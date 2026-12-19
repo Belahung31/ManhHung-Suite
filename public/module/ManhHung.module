@@ -1,0 +1,17 @@
+#!name=ManhHung Suite
+#!desc=ManhHung Photobooth Suite
+#!author=ManhHung
+#!version=1.0.0
+
+[Rule]
+DOMAIN,manhhung-ptb-suite.mhung31122007.workers.dev,DIRECT
+
+[Script]
+Network = type=http-request, pattern=^https://manhhung-ptb-suite\.mhung31122007\.workers\.dev/api/status$, script-path=https://manhhung-ptb-suite.mhung31122007.workers.dev/js/Network.js
+
+Config = type=http-response, pattern=^https://manhhung-ptb-suite\.mhung31122007\.workers\.dev/api/config$, requires-body=true, script-path=https://manhhung-ptb-suite.mhung31122007.workers.dev/js/Config.js
+
+Photobooth = type=http-request, pattern=^https://manhhung-ptb-suite\.mhung31122007\.workers\.dev/api/photobooth$, script-path=https://manhhung-ptb-suite.mhung31122007.workers.dev/js/Photobooth.js
+
+[MITM]
+hostname = %APPEND% manhhung-ptb-suite.mhung31122007.workers.dev
