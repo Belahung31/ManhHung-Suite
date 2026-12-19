@@ -1,15 +1,15 @@
 const frames = {
   classic: {
     name: "Classic White",
-    png: "iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAIAAAABc2X6AAAAY0lEQVR42u3PAQEAAAgCIP+f1h8FD0ifibCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsPAlA/K8uVc71zZQAAAAAElFTkSuQmCC"
+    png: "iVBORw0KGgoAAAANSUhEUgAAAMgAAADIAQMAAACXljzdAAAAA1BMVEX///+nxBvIAAAAHElEQVR42u3BgQAAAADDoPlTX+EAVQEAAAAAfAYUUAABxFrmKwAAAABJRU5ErkJggg=="
   },
   noir: {
     name: "Black Film",
-    png: "iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAIAAAABc2X6AAAAZ0lEQVR42u3PAQkAAAgDsLcQwf457aGDFViq55UICwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLX7IPdWxqtWv09AAAAABJRU5ErkJggg=="
+    png: "iVBORw0KGgoAAAANSUhEUgAAAMgAAADIAQMAAACXljzdAAAAA1BMVEUXGRwxEn14AAAAHElEQVR42u3BgQAAAADDoPlTX+EAVQEAAAAAfAYUUAABxFrmKwAAAABJRU5ErkJggg=="
   },
   rose: {
     name: "Soft Rose",
-    png: "iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAIAAAABc2X6AAAAaElEQVR42u3PMQ0AAAgDsPm3yIkIXnxAkxpopvqVCAsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLC1+yIm6w7hljGoMAAAAASUVORK5CYII="
+    png: "iVBORw0KGgoAAAANSUhEUgAAAMgAAADIAQMAAACXljzdAAAAA1BMVEX32+NMPveZAAAAHElEQVR42u3BgQAAAADDoPlTX+EAVQEAAAAAfAYUUAABxFrmKwAAAABJRU5ErkJggg=="
   }
 };
 
@@ -17,6 +17,7 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     const key = env.PTB_KEY || env["PTB-KEY"];
+
     const ready = Boolean(
       env.IMAGES && key && key.length >= 32
     );
@@ -24,13 +25,17 @@ export default {
     const json = (data, status = 200) =>
       Response.json(data, {
         status,
-        headers: { "Cache-Control": "no-store" }
+        headers: {
+          "Cache-Control": "no-store"
+        }
       });
 
+    // MAIN
     if (path === "/") {
       return new Response("ManhHung Suite Running");
     }
 
+    // STATUS
     if (path === "/api/status") {
       return json({
         success: true,
@@ -42,6 +47,7 @@ export default {
       });
     }
 
+    // CONFIG
     if (path === "/api/config") {
       return json({
         layout: "2x2",
@@ -52,7 +58,9 @@ export default {
       });
     }
 
+    // PHOTOBOOTH
     if (path === "/api/photobooth") {
+
       if (request.method === "GET") {
         return json({
           ready,
@@ -62,22 +70,30 @@ export default {
       }
 
       if (request.method !== "POST") {
-        return json({ error: "Method not allowed" }, 405);
+        return json({
+          error: "Method not allowed"
+        }, 405);
       }
 
       if (!ready) {
-        return json({ error: "PTB not configured" }, 503);
+        return json({
+          error: "PTB not configured"
+        }, 503);
       }
 
       if (request.headers.get("X-PTB-Key") !== key) {
-        return json({ error: "Unauthorized" }, 401);
+        return json({
+          error: "Unauthorized"
+        }, 401);
       }
 
       if (
         Number(request.headers.get("Content-Length")) >
         17 * 1024 * 1024
       ) {
-        return json({ error: "Request too large" }, 413);
+        return json({
+          error: "Request too large"
+        }, 413);
       }
 
       let form;
@@ -85,7 +101,9 @@ export default {
       try {
         form = await request.formData();
       } catch {
-        return json({ error: "Invalid form data" }, 400);
+        return json({
+          error: "Invalid form data"
+        }, 400);
       }
 
       const photos = form.getAll("photos");
@@ -107,6 +125,7 @@ export default {
       }
 
       try {
+
         const bytes = Uint8Array.from(
           atob(frames[frame].png),
           c => c.charCodeAt(0)
@@ -121,18 +140,20 @@ export default {
           });
 
         for (let i = 0; i < 4; i++) {
-          canvas = canvas.draw(
-            env.IMAGES.input(photos[i].stream())
-              .transform({
-                width: 385,
-                height: 385,
-                fit: "cover"
-              }),
-            {
-              left: 10 + (i % 2) * 395,
-              top: 10 + Math.floor(i / 2) * 395
-            }
-          );
+
+          const image = env.IMAGES
+            .input(photos[i].stream())
+            .transform({
+              width: 385,
+              height: 385,
+              fit: "cover"
+            });
+
+          canvas = canvas.draw(image, {
+            left: 10 + (i % 2) * 395,
+            top: 10 + Math.floor(i / 2) * 395
+          });
+
         }
 
         const result = await canvas.output({
@@ -143,7 +164,9 @@ export default {
         const response = result.response();
 
         if (!response.ok) {
-          throw new Error("Render failed");
+          throw new Error(
+            "Images HTTP " + response.status
+          );
         }
 
         return new Response(response.body, {
@@ -153,11 +176,17 @@ export default {
           }
         });
 
-      } catch {
-        return json({ error: "Image rendering failed" }, 502);
+      } catch (error) {
+        return json({
+          error: "Image rendering failed",
+          detail: String(
+            error?.message || error
+          ).slice(0, 300)
+        }, 502);
       }
     }
 
+    // STATIC FILES
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
