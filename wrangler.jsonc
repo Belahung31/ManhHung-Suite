@@ -1,0 +1,6 @@
+{
+  "name": "manhhung-ptb-suite",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-19",
+  "workers_dev": true
+}
