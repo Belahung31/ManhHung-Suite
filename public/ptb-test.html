@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ManhHung Photobooth</title>
+<style>
+body {
+  background: #111;
+  color: white;
+  font: 16px system-ui;
+  max-width: 480px;
+  margin: auto;
+  padding: 24px;
+}
+input, select, button, a {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+}
+button, a {
+  background: #ffd54a;
+  color: black;
+  border: none;
+  text-align: center;
+}
+img {
+  width: 100%;
+  border-radius: 10px;
+}
+</style>
+</head>
+<body>
+
+<h2>ManhHung Photobooth</h2>
+
+<label>Chọn 4 ảnh JPEG hoặc PNG</label>
+<input id="photos" type="file"
+       accept="image/jpeg,image/png" multiple>
+
+<label>Khung ảnh</label>
+<select id="frame">
+  <option value="classic">Classic White</option>
+  <option value="noir">Black Film</option>
+  <option value="rose">Soft Rose</option>
+</select>
+
+<input id="key" type="password"
+       autocomplete="off"
+       placeholder="Nhập khóa PTB">
+
+<button id="run">Ghép ảnh</button>
+
+<p id="status"></p>
+<img id="result" alt="" hidden>
+<a id="save" download="ManhHung-PTB.jpg" hidden>
+  Lưu ảnh
+</a>
+
+<script>
+const el = id => document.getElementById(id);
+let imageURL;
+
+el("run").onclick = async () => {
+  const photos = el("photos").files;
+  const key = el("key").value;
+
+  if (photos.length !== 4 || !key) {
+    el("status").textContent =
+      "Chọn đủ 4 ảnh và nhập khóa PTB.";
+    return;
+  }
+
+  const form = new FormData();
+
+  for (const photo of photos) {
+    form.append("photos", photo);
+  }
+
+  form.append("frame", el("frame").value);
+
+  el("run").disabled = true;
+  el("status").textContent = "Đang ghép ảnh...";
+
+  try {
+    const response = await fetch("/api/photobooth", {
+      method: "POST",
+      headers: { "X-PTB-Key": key },
+      body: form
+    });
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    const blob = await response.blob();
+
+    if (imageURL) URL.revokeObjectURL(imageURL);
+    imageURL = URL.createObjectURL(blob);
+
+    el("result").src = imageURL;
+    el("result").hidden = false;
+
+    el("save").href = imageURL;
+    el("save").hidden = false;
+    el("status").textContent = "Ghép ảnh thành công!";
+  } catch (error) {
+    el("status").textContent = error.message;
+  } finally {
+    el("run").disabled = false;
+  }
+};
+</script>
+</body>
+</html>
